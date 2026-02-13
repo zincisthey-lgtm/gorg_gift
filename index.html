@@ -1,0 +1,1599 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>From Me To You</title>
+  <style>
+    body {
+      background-color: #222222;
+      font-family: 'Garamond', 'Times New Roman', serif;
+      margin: 0;
+      overflow: hidden;
+      min-height: 100vh;
+      display: flex;
+      justify-content: center;
+    }
+
+    /* ENVELOPE ANIMATION - INTERACTIVE VERSION */
+    .envelope-wrapper {
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      z-index: 1000;
+      background: linear-gradient(135deg, #1a1a1a 0%, #2d2d2d 100%);
+      transition: opacity 0.8s ease-out;
+    }
+
+    .envelope-wrapper.fade-out {
+      opacity: 0;
+      pointer-events: none;
+    }
+
+    /* Red Panic Flash */
+    .envelope-wrapper.panic {
+      animation: panicFlash 0.6s ease-out;
+    }
+
+    @keyframes panicFlash {
+      0% { background: linear-gradient(135deg, #1a1a1a 0%, #2d2d2d 100%); }
+      20% { background: linear-gradient(135deg, #8B0000 0%, #DC143C 100%); }
+      40% { background: linear-gradient(135deg, #FF0000 0%, #FF6347 100%); }
+      60% { background: linear-gradient(135deg, #8B0000 0%, #DC143C 100%); }
+      100% { background: linear-gradient(135deg, #1a1a1a 0%, #2d2d2d 100%); }
+    }
+
+    /* Verification Screen */
+    .verification-screen {
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      display: none;
+      justify-content: center;
+      align-items: center;
+      z-index: 1001;
+      background: linear-gradient(135deg, #1a1a1a 0%, #2d2d2d 100%);
+    }
+
+    .verification-screen.active {
+      display: flex;
+    }
+
+    .verification-box {
+      background: linear-gradient(135deg, #2d2d2d 0%, #1a1a1a 100%);
+      padding: 50px 60px;
+      border-radius: 20px;
+      text-align: center;
+      box-shadow: 
+        0 0 50px rgba(255, 105, 180, 0.3),
+        inset 0 0 20px rgba(0, 0, 0, 0.5);
+      border: 2px solid #ff85c0;
+      animation: verificationSlide 0.6s cubic-bezier(0.34, 1.56, 0.64, 1);
+    }
+
+    @keyframes verificationSlide {
+      from {
+        opacity: 0;
+        transform: translateY(-50px) scale(0.9);
+      }
+      to {
+        opacity: 1;
+        transform: translateY(0) scale(1);
+      }
+    }
+
+    .verification-box h2 {
+      color: #ff85c0;
+      font-size: 32px;
+      margin-bottom: 10px;
+      font-family: 'Garamond', 'Times New Roman', serif;
+    }
+
+    .verification-box .subtitle {
+      color: #ffb6c1;
+      font-size: 16px;
+      margin-bottom: 30px;
+      opacity: 0.8;
+    }
+
+    .verification-box input {
+      width: 100%;
+      max-width: 350px;
+      padding: 15px 20px;
+      font-size: 18px;
+      border: 2px solid #ff85c0;
+      border-radius: 10px;
+      background: rgba(255, 255, 255, 0.1);
+      color: #ffffff;
+      font-family: 'Garamond', 'Times New Roman', serif;
+      margin-bottom: 20px;
+      transition: all 0.3s ease;
+    }
+
+    .verification-box input:focus {
+      outline: none;
+      border-color: #ff69b4;
+      background: rgba(255, 255, 255, 0.15);
+      box-shadow: 0 0 20px rgba(255, 105, 180, 0.4);
+    }
+
+    .verification-box input::placeholder {
+      color: rgba(255, 182, 193, 0.5);
+    }
+
+    .verification-box button {
+      background: linear-gradient(135deg, #ff69b4 0%, #ff1493 100%);
+      color: white;
+      border: none;
+      padding: 15px 40px;
+      border-radius: 10px;
+      font-size: 18px;
+      cursor: pointer;
+      font-family: 'Garamond', 'Times New Roman', serif;
+      transition: all 0.3s ease;
+      box-shadow: 0 5px 15px rgba(255, 20, 147, 0.3);
+    }
+
+    .verification-box button:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 8px 20px rgba(255, 20, 147, 0.5);
+    }
+
+    .verification-box button:active {
+      transform: translateY(0);
+    }
+
+    .error-message {
+      color: #ff4444;
+      font-size: 14px;
+      margin-top: 10px;
+      opacity: 0;
+      transition: opacity 0.3s ease;
+    }
+
+    .error-message.show {
+      opacity: 1;
+    }
+
+    .lock-icon {
+      font-size: 50px;
+      margin-bottom: 20px;
+      animation: lockShake 0.5s ease-in-out;
+    }
+
+    @keyframes lockShake {
+      0%, 100% { transform: rotate(0deg); }
+      25% { transform: rotate(-10deg); }
+      75% { transform: rotate(10deg); }
+    }
+
+    .envelope-container {
+      perspective: 1000px;
+      animation: containerFloat 1s ease-out;
+      cursor: pointer;
+      transition: transform 0.3s ease;
+    }
+
+    .envelope-container:hover {
+      transform: scale(1.05) translateY(-5px);
+    }
+
+    .envelope-container.clicked {
+      cursor: default;
+    }
+
+    .envelope-container.clicked:hover {
+      transform: none;
+    }
+
+    @keyframes containerFloat {
+      from {
+        opacity: 0;
+        transform: translateY(-50px);
+      }
+      to {
+        opacity: 1;
+        transform: translateY(0);
+      }
+    }
+
+    .envelope {
+      position: relative;
+      width: 400px;
+      height: 260px;
+      transform-style: preserve-3d;
+    }
+
+    /* Click indicator */
+    .click-indicator {
+      position: absolute;
+      bottom: -60px;
+      left: 50%;
+      transform: translateX(-50%);
+      color: #ff85c0;
+      font-size: 18px;
+      font-family: 'Garamond', 'Times New Roman', serif;
+      animation: bounce 1.5s ease-in-out infinite;
+      pointer-events: none;
+      text-shadow: 0 2px 10px rgba(255, 133, 192, 0.5);
+    }
+
+    .envelope-container.clicked .click-indicator {
+      display: none;
+    }
+
+    @keyframes bounce {
+      0%, 100% {
+        transform: translateX(-50%) translateY(0);
+      }
+      50% {
+        transform: translateX(-50%) translateY(-10px);
+      }
+    }
+
+    /* Envelope base */
+    .envelope-base {
+      position: absolute;
+      width: 100%;
+      height: 100%;
+      background: linear-gradient(135deg, #ffb3d9 0%, #ff85c0 50%, #ff6bb5 100%);
+      border-radius: 12px;
+      box-shadow: 
+        0 20px 60px rgba(255, 105, 180, 0.4),
+        inset 0 1px 3px rgba(255, 255, 255, 0.3);
+      transition: box-shadow 0.3s ease;
+    }
+
+    .envelope-container:hover .envelope-base {
+      box-shadow: 
+        0 25px 70px rgba(255, 105, 180, 0.6),
+        inset 0 1px 3px rgba(255, 255, 255, 0.3);
+    }
+
+    /* Envelope top flap */
+    .envelope-top {
+      position: absolute;
+      width: 100%;
+      height: 52%;
+      top: 0;
+      left: 0;
+      transform-origin: top center;
+      transform-style: preserve-3d;
+      z-index: 10;
+    }
+
+    .envelope-container.clicked .envelope-top {
+      animation: flapOpen 1.2s cubic-bezier(0.6, 0, 0.4, 1) 0.3s forwards;
+    }
+
+    .envelope-top::before {
+      content: '';
+      position: absolute;
+      width: 100%;
+      height: 100%;
+      background: linear-gradient(to bottom, #ff6bb5 0%, #ff85c0 100%);
+      clip-path: polygon(0 0, 50% 100%, 100% 0);
+      border-radius: 12px 12px 0 0;
+      box-shadow: 0 5px 20px rgba(255, 105, 180, 0.5);
+    }
+
+    .envelope-top::after {
+      content: '';
+      position: absolute;
+      width: 100%;
+      height: 100%;
+      background: linear-gradient(to bottom, rgba(255,255,255,0.2) 0%, transparent 100%);
+      clip-path: polygon(0 0, 50% 100%, 100% 0);
+      border-radius: 12px 12px 0 0;
+    }
+
+    /* Wax seal */
+    .wax-seal-envelope {
+      position: absolute;
+      width: 70px;
+      height: 70px;
+      background: radial-gradient(circle, #c41e3a 0%, #8b0000 100%);
+      border-radius: 50%;
+      top: 45%;
+      left: 50%;
+      transform: translate(-50%, -50%);
+      box-shadow: 
+        0 5px 15px rgba(139, 0, 0, 0.6),
+        inset 0 2px 8px rgba(255, 255, 255, 0.2),
+        inset 0 -2px 8px rgba(0, 0, 0, 0.3);
+      z-index: 11;
+    }
+
+    .envelope-container.clicked .wax-seal-envelope {
+      animation: sealBreak 0.4s ease-out 0.3s forwards;
+    }
+
+    .wax-seal-envelope::before {
+      content: '♥';
+      position: absolute;
+      top: 50%;
+      left: 50%;
+      transform: translate(-50%, -50%);
+      color: #5a0000;
+      font-size: 32px;
+      text-shadow: 0 2px 4px rgba(0, 0, 0, 0.3);
+    }
+
+    @keyframes sealBreak {
+      0% {
+        transform: translate(-50%, -50%) scale(1);
+        opacity: 1;
+      }
+      50% {
+        transform: translate(-50%, -50%) scale(0.9) rotate(5deg);
+      }
+      100% {
+        transform: translate(-50%, -50%) scale(0) rotate(15deg);
+        opacity: 0;
+      }
+    }
+
+    @keyframes flapOpen {
+      0% {
+        transform: rotateX(0deg);
+      }
+      50% {
+        transform: rotateX(-185deg);
+      }
+      100% {
+        transform: rotateX(-180deg);
+      }
+    }
+
+    /* Letter inside */
+    .letter-paper {
+      position: absolute;
+      width: 340px;
+      height: 440px;
+      background: 
+        linear-gradient(to bottom, #fffef9 0%, #fffcf5 100%);
+      left: 50%;
+      top: 50%;
+      transform: translate(-50%, -20%);
+      border-radius: 8px;
+      box-shadow: 
+        0 10px 30px rgba(0, 0, 0, 0.3),
+        inset 0 0 60px rgba(210, 180, 140, 0.1);
+      z-index: 5;
+      overflow: hidden;
+      opacity: 0;
+    }
+
+    .envelope-container.clicked .letter-paper {
+      animation: letterEmerge 1.8s cubic-bezier(0.34, 1.56, 0.64, 1) 1.6s forwards;
+    }
+
+    /* Paper texture */
+    .letter-paper::before {
+      content: '';
+      position: absolute;
+      width: 100%;
+      height: 100%;
+      background-image: 
+        repeating-linear-gradient(
+          0deg,
+          transparent 0px,
+          transparent 31px,
+          rgba(139, 69, 19, 0.08) 31px,
+          rgba(139, 69, 19, 0.08) 32px
+        );
+      pointer-events: none;
+    }
+
+    /* Decorative hearts on letter */
+    .letter-paper::after {
+      content: '💕';
+      position: absolute;
+      top: 20px;
+      left: 50%;
+      transform: translateX(-50%);
+      font-size: 50px;
+      opacity: 0.15;
+    }
+
+    /* Text preview on letter */
+    .letter-preview {
+      position: absolute;
+      top: 90px;
+      left: 50%;
+      transform: translateX(-50%);
+      width: 280px;
+      text-align: center;
+      font-family: 'Garamond', 'Times New Roman', serif;
+      color: #8b7355;
+      opacity: 0.3;
+    }
+
+    .letter-preview .preview-title {
+      font-size: 22px;
+      font-weight: bold;
+      color: #d1477f;
+      margin-bottom: 15px;
+      font-style: italic;
+    }
+
+    .letter-preview .preview-line {
+      height: 2px;
+      background: rgba(209, 71, 127, 0.2);
+      margin: 8px 0;
+    }
+
+    @keyframes letterEmerge {
+      0% {
+        transform: translate(-50%, -20%) scale(0.85);
+        opacity: 0;
+      }
+      15% {
+        opacity: 1;
+      }
+      30% {
+        transform: translate(-50%, -60%) scale(0.95);
+      }
+      60% {
+        transform: translate(-50%, -120%) scale(1.05);
+      }
+      100% {
+        transform: translate(-50%, -200%) scale(1.3);
+        opacity: 0;
+      }
+    }
+
+    .main-content {
+      opacity: 0;
+    }
+
+    .main-content.show {
+      animation: fadeIn 1s ease-in forwards;
+    }
+
+    /* MUSIC BUTTON */
+    .music-container {
+      position: fixed;
+      top: 20px;
+      right: 20px;
+      z-index: 5;
+      text-align: right;
+    }
+
+    .music-container span {
+      color: pink;
+      font-size: 16px;
+      margin-right: 10px;
+      animation: point 1.5s infinite;
+      display: inline-block;
+    }
+
+    @keyframes point {
+      0% { transform: translateX(0); }
+      50% { transform: translateX(-6px); }
+      100% { transform: translateX(0); }
+    }
+
+    .music-container button {
+      background: #d1477f;
+      color: white;
+      border: none;
+      padding: 10px 18px;
+      border-radius: 10px;
+      cursor: pointer;
+      font-size: 14px;
+    }
+
+    .music-container button:hover {
+      background: #ff69b4;
+    }
+
+    /* LETTER */
+    .letter-box {
+      background: #fffdf8;
+      background-image: 
+        repeating-linear-gradient(
+          0deg,
+          rgba(139, 69, 19, 0.03) 0px,
+          transparent 1px,
+          transparent 2px,
+          rgba(139, 69, 19, 0.03) 3px
+        ),
+        repeating-linear-gradient(
+          90deg,
+          rgba(139, 69, 19, 0.03) 0px,
+          transparent 1px,
+          transparent 2px,
+          rgba(139, 69, 19, 0.03) 3px
+        );
+      transform: rotate(-0.5deg);
+      color: #333333;
+      width: 700px;
+      height: 750px;
+      padding: 40px;
+      border-radius: 15px;
+      box-shadow: 0 8px 25px rgba(0,0,0,0.4);
+      margin-top: 80px;
+      position: relative;
+      z-index: 2;
+      overflow-y: auto;
+      box-shadow: 
+        0 8px 25px rgba(0,0,0,0.4),
+        inset 0 0 100px rgba(139, 69, 19, 0.05);
+    }
+
+    h1 {
+      text-align: center;
+      color: #d1477f;
+      font-size: 28px;
+    }
+
+    p {
+      font-size: 18px;
+      line-height: 1.5;
+    }
+
+    /* Lyrics */
+    .lyrics {
+      position: fixed;
+      bottom: 40px;
+      left: 0;
+      width: 100%;
+      text-align: center;
+      font-style: italic;
+      color: #ffb6c1;
+      font-size: 18px;
+      opacity: 1;
+      z-index: 10;
+      text-shadow: 0 2px 10px rgba(0, 0, 0, 0.8);
+      pointer-events: none;
+    }
+
+    /* Our Song Section */
+    .our-song {
+      background: linear-gradient(135deg, #ffd1dc 0%, #ffb6c1 100%);
+      padding: 20px;
+      border-radius: 10px;
+      margin: 20px 0;
+      text-align: center;
+      box-shadow: 0 4px 10px rgba(209, 71, 127, 0.2);
+    }
+
+    .our-song h2 {
+      color: #d1477f;
+      font-size: 22px;
+      margin: 0 0 10px 0;
+    }
+
+    .our-song .song-title {
+      font-size: 20px;
+      font-weight: bold;
+      color: #333;
+      margin: 5px 0;
+    }
+
+    .our-song .song-artist {
+      font-size: 16px;
+      color: #666;
+      font-style: italic;
+      margin-bottom: 10px;
+    }
+
+    .our-song .song-message {
+      font-size: 14px;
+      color: #555;
+      line-height: 1.6;
+      margin-top: 10px;
+      padding-top: 10px;
+      border-top: 1px solid rgba(209, 71, 127, 0.3);
+    }
+
+    /* Countdown Timer */
+    .countdown {
+      background: #fff;
+      padding: 15px;
+      border-radius: 10px;
+      margin: 20px 0;
+      text-align: center;
+      border: 2px dashed #d1477f;
+    }
+
+    .countdown h3 {
+      color: #d1477f;
+      font-size: 18px;
+      margin: 0 0 15px 0;
+    }
+
+    .timer-grid {
+      display: flex;
+      justify-content: center;
+      gap: 15px;
+      flex-wrap: wrap;
+    }
+
+    .timer-unit {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+    }
+
+    .timer-value {
+      font-size: 32px;
+      font-weight: bold;
+      color: #d1477f;
+      font-family: 'Georgia', serif;
+      line-height: 1;
+    }
+
+    .timer-label {
+      font-size: 12px;
+      color: #666;
+      margin-top: 5px;
+      text-transform: uppercase;
+      letter-spacing: 1px;
+    }
+
+    /* Wax Seal */
+    .wax-seal {
+      width: 100px;
+      height: 100px;
+      margin: 30px auto 0;
+      position: relative;
+    }
+
+    .wax-seal svg {
+      filter: drop-shadow(0 4px 8px rgba(139, 0, 0, 0.3));
+    }
+
+    /* HEARTS */
+    .hearts {
+      position: fixed;
+      bottom: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+      z-index: 3;
+    }
+
+    .heart {
+      position: absolute;
+      bottom: -20px;
+      font-size: 16px;
+      color: #ff7aa2;
+      animation: rise 8s linear infinite;
+      opacity: 0.7;
+    }
+
+    @keyframes rise {
+      0% { transform: translateY(0); opacity: 0; }
+      10% { opacity: 0.7; }
+      100% { transform: translateY(-110vh); opacity: 0; }
+    }
+
+    @keyframes fadeIn {
+      0% { opacity: 0; }
+      100% { opacity: 1; }
+    }
+
+    /* Easter Eggs */
+    .easter-egg {
+      position: fixed;
+      cursor: pointer;
+      font-size: 20px;
+      opacity: 0.3;
+      transition: all 0.3s ease;
+      z-index: 100;
+      user-select: none;
+    }
+
+    .easter-egg:hover {
+      opacity: 1;
+      transform: scale(1.2);
+    }
+
+    .easter-egg.found {
+      animation: eggFound 0.6s ease-out;
+      opacity: 1;
+    }
+
+    @keyframes eggFound {
+      0% { 
+        transform: scale(1) rotate(0deg);
+      }
+      25% { 
+        transform: scale(1.5) rotate(10deg);
+      }
+      50% { 
+        transform: scale(1.3) rotate(-10deg);
+      }
+      75% { 
+        transform: scale(1.5) rotate(10deg);
+      }
+      100% { 
+        transform: scale(1) rotate(0deg);
+      }
+    }
+
+    /* Easter Egg Modal */
+    .egg-modal {
+      display: none;
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      background: rgba(0, 0, 0, 0.8);
+      justify-content: center;
+      align-items: center;
+      z-index: 1000;
+      animation: modalFadeIn 0.3s ease;
+    }
+
+    .egg-modal.active {
+      display: flex;
+    }
+
+    @keyframes modalFadeIn {
+      from { opacity: 0; }
+      to { opacity: 1; }
+    }
+
+    .egg-modal-content {
+      background: linear-gradient(135deg, #2d2d2d 0%, #1a1a1a 100%);
+      padding: 40px;
+      border-radius: 20px;
+      text-align: center;
+      border: 2px solid #ff85c0;
+      box-shadow: 0 0 50px rgba(255, 105, 180, 0.5);
+      animation: modalSlide 0.4s cubic-bezier(0.34, 1.56, 0.64, 1);
+      max-width: 500px;
+    }
+
+    @keyframes modalSlide {
+      from {
+        transform: scale(0.8) translateY(-50px);
+        opacity: 0;
+      }
+      to {
+        transform: scale(1) translateY(0);
+        opacity: 1;
+      }
+    }
+
+    .egg-modal-content h2 {
+      color: #ff85c0;
+      font-size: 28px;
+      margin-bottom: 20px;
+    }
+
+    .egg-modal-content p {
+      color: #ffb6c1;
+      font-size: 18px;
+      line-height: 1.6;
+      margin-bottom: 20px;
+    }
+
+    .egg-modal-content button {
+      background: linear-gradient(135deg, #ff69b4 0%, #ff1493 100%);
+      color: white;
+      border: none;
+      padding: 12px 30px;
+      border-radius: 10px;
+      font-size: 16px;
+      cursor: pointer;
+      transition: all 0.3s ease;
+    }
+
+    .egg-modal-content button:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 5px 15px rgba(255, 20, 147, 0.5);
+    }
+
+    /* Promise Section */
+    .promise-section {
+      background: linear-gradient(135deg, #ff69b4 0%, #ff1493 100%);
+      padding: 20px;
+      border-radius: 10px;
+      margin: 20px 0;
+      text-align: center;
+      box-shadow: 0 4px 10px rgba(255, 20, 147, 0.3);
+      animation: promisePulse 2s ease-in-out infinite;
+    }
+
+    @keyframes promisePulse {
+      0%, 100% { 
+        box-shadow: 0 4px 10px rgba(255, 20, 147, 0.3);
+      }
+      50% { 
+        box-shadow: 0 4px 20px rgba(255, 20, 147, 0.6);
+      }
+    }
+
+    .promise-section h3 {
+      color: white;
+      font-size: 22px;
+      margin: 0;
+      text-shadow: 0 2px 5px rgba(0, 0, 0, 0.3);
+    }
+
+    /* MOBILE RESPONSIVE STYLES */
+    @media (max-width: 768px) {
+      body {
+        overflow-y: auto;
+        overflow-x: hidden;
+      }
+
+      /* Envelope Animation - Mobile */
+      .envelope-container {
+        transform: scale(0.7);
+      }
+
+      .envelope-container:hover {
+        transform: scale(0.75) translateY(-5px);
+      }
+
+      .envelope {
+        width: 300px;
+        height: 195px;
+      }
+
+      .click-indicator {
+        bottom: -80px;
+        font-size: 16px;
+      }
+
+      /* Verification Screens - Mobile */
+      .verification-box {
+        padding: 30px 25px;
+        margin: 0 20px;
+        max-width: 90%;
+      }
+
+      .verification-box h2 {
+        font-size: 24px;
+      }
+
+      .verification-box .subtitle {
+        font-size: 14px;
+      }
+
+      .verification-box input {
+        max-width: 100%;
+        font-size: 16px;
+        padding: 12px 15px;
+      }
+
+      .verification-box button {
+        padding: 12px 30px;
+        font-size: 16px;
+        width: 100%;
+      }
+
+      .lock-icon {
+        font-size: 40px;
+      }
+
+      /* Main Content - Mobile */
+      .main-content {
+        padding: 20px 10px;
+        overflow-y: auto;
+        height: auto;
+        min-height: 100vh;
+      }
+
+      /* Music Button - Mobile */
+      .music-container {
+        position: fixed;
+        top: 10px;
+        left: 50%;
+        transform: translateX(-50%);
+        right: auto;
+        text-align: center;
+        width: 90%;
+        max-width: 300px;
+        z-index: 100;
+      }
+
+      .music-container span {
+        display: block;
+        margin-bottom: 5px;
+        margin-right: 0;
+        font-size: 14px;
+      }
+
+      .music-container button {
+        padding: 8px 15px;
+        font-size: 12px;
+        width: 100%;
+      }
+
+      /* Letter Box - Mobile */
+      .letter-box {
+        width: calc(100% - 20px);
+        max-width: 500px;
+        height: auto;
+        min-height: auto;
+        padding: 25px 20px;
+        margin-top: 70px;
+        margin-left: auto;
+        margin-right: auto;
+        overflow-y: visible;
+        font-size: 16px;
+      }
+
+      .letter-box h1 {
+        font-size: 24px;
+        margin-bottom: 15px;
+      }
+
+      .letter-box p {
+        font-size: 15px;
+        line-height: 1.6;
+      }
+
+      /* Our Song Section - Mobile */
+      .our-song {
+        padding: 15px;
+        margin: 15px 0;
+      }
+
+      .our-song h2 {
+        font-size: 20px;
+      }
+
+      .our-song .song-title {
+        font-size: 18px;
+      }
+
+      .our-song .song-artist {
+        font-size: 14px;
+      }
+
+      .our-song .song-message {
+        font-size: 13px;
+      }
+
+      /* Countdown Timer - Mobile */
+      .countdown {
+        padding: 12px;
+        margin: 15px 0;
+      }
+
+      .countdown h3 {
+        font-size: 16px;
+        margin-bottom: 10px;
+      }
+
+      .timer-grid {
+        gap: 10px;
+      }
+
+      .timer-value {
+        font-size: 24px;
+      }
+
+      .timer-label {
+        font-size: 10px;
+      }
+
+      /* Promise Section - Mobile */
+      .promise-section {
+        padding: 15px;
+        margin: 15px 0;
+      }
+
+      .promise-section h3 {
+        font-size: 18px;
+      }
+
+      /* Wax Seal - Mobile */
+      .wax-seal {
+        width: 80px;
+        height: 80px;
+        margin: 20px auto 0;
+      }
+
+      /* Hearts - Mobile */
+      .heart {
+        font-size: 12px;
+      }
+
+      /* Lyrics - Mobile */
+      .lyrics {
+        bottom: 20px;
+        font-size: 14px;
+        padding: 0 20px;
+        line-height: 1.4;
+      }
+
+      /* Easter Eggs - Mobile */
+      .easter-egg {
+        font-size: 24px;
+        opacity: 0.5;
+      }
+
+      .easter-egg:active {
+        opacity: 1;
+        transform: scale(1.3);
+      }
+
+      /* Reposition easter eggs for mobile */
+      #egg1 { top: 12%; left: 5%; }
+      #egg2 { top: 25%; right: 8%; }
+      #egg3 { bottom: 30%; left: 10%; }
+      #egg4 { top: 45%; right: 5%; }
+      #egg5 { bottom: 45%; left: 8%; }
+      #egg6 { top: 35%; left: 50%; transform: translateX(-50%); }
+
+      /* Easter Egg Modal - Mobile */
+      .egg-modal-content {
+        margin: 0 20px;
+        padding: 30px 20px;
+        max-width: 90%;
+      }
+
+      .egg-modal-content h2 {
+        font-size: 22px;
+      }
+
+      .egg-modal-content p {
+        font-size: 16px;
+      }
+
+      .egg-modal-content button {
+        width: 100%;
+        padding: 12px 20px;
+      }
+
+      /* Letter Preview on Envelope - Mobile */
+      .letter-preview {
+        top: 70px;
+        width: 220px;
+      }
+
+      .letter-preview .preview-title {
+        font-size: 18px;
+      }
+    }
+
+    /* Extra small phones */
+    @media (max-width: 380px) {
+      .envelope-container {
+        transform: scale(0.6);
+      }
+
+      .verification-box {
+        padding: 25px 20px;
+      }
+
+      .verification-box h2 {
+        font-size: 20px;
+      }
+
+      .letter-box {
+        padding: 20px 15px;
+        margin-top: 60px;
+      }
+
+      .letter-box h1 {
+        font-size: 20px;
+      }
+
+      .letter-box p {
+        font-size: 14px;
+      }
+
+      .timer-value {
+        font-size: 20px;
+      }
+
+      .promise-section h3 {
+        font-size: 16px;
+      }
+
+      .our-song h2 {
+        font-size: 18px;
+      }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- Envelope Animation -->
+  <div class="envelope-wrapper" id="envelopeWrapper">
+    <div class="envelope-container" id="envelopeContainer">
+      <div class="envelope">
+        <div class="envelope-base"></div>
+        <div class="envelope-top"></div>
+        <div class="wax-seal-envelope"></div>
+        <div class="letter-paper">
+          <div class="letter-preview">
+            <div class="preview-title">To My Dearest Loraine</div>
+            <div class="preview-line"></div>
+            <div class="preview-line"></div>
+            <div class="preview-line"></div>
+            <div class="preview-line"></div>
+          </div>
+        </div>
+      </div>
+      <div class="click-indicator">✨ buksan mo!! ✨</div>
+    </div>
+  </div>
+
+  <!-- Name Verification Screen -->
+  <div class="verification-screen" id="nameVerification">
+    <div class="verification-box">
+      <div class="lock-icon">🔒</div>
+      <h2>Identity Verification</h2>
+      <p class="subtitle">This letter is private. Please verify your identity.</p>
+      <input 
+        type="text" 
+        id="nameInput" 
+        placeholder="Enter your name..."
+        autocomplete="off"
+      />
+      <div class="error-message" id="nameError">Incorrect name. Access denied.</div>
+      <button onclick="verifyName()">Verify</button>
+    </div>
+  </div>
+
+  <!-- Password Verification Screen -->
+  <div class="verification-screen" id="passwordVerification">
+    <div class="verification-box">
+      <div class="lock-icon">🔐</div>
+      <h2>Security Check</h2>
+      <p class="subtitle">When is Cian's birthday? (MMDDYYYY)</p>
+      <input 
+        type="password" 
+        id="passwordInput" 
+        placeholder="Enter birthday..."
+        autocomplete="off"
+        maxlength="8"
+      />
+      <div class="error-message" id="passwordError">Incorrect password. Try again.</div>
+      <button onclick="verifyPassword()">Unlock</button>
+    </div>
+  </div>
+
+  <!-- Main Content -->
+  <div class="main-content">
+  <!-- Music button -->
+  <div class="music-container">
+    <span>play this!! →</span>
+    <button onclick="playMusic()">play nothing - bruno major</button>
+    <!-- INSTRUCTIONS FOR GITHUB PAGES:
+         1. Upload your bruno.mp3 file to the same folder as index.html in your GitHub repo
+         2. The src="bruno.mp3" will work automatically
+         
+         OR use a direct URL:
+         <audio id="bgMusic" src="YOUR_AUDIO_URL_HERE" loop></audio>
+    -->
+    <audio id="bgMusic" src="bruno.mp3" loop></audio>
+  </div>
+
+  <!-- Hearts -->
+  <div class="hearts">
+    <span class="heart" style="left: 25%; animation-delay: 0s;">❤️</span>
+    <span class="heart" style="left: 45%; animation-delay: 2s;">❤️</span>
+    <span class="heart" style="left: 60%; animation-delay: 4s;">❤️</span>
+    <span class="heart" style="left: 75%; animation-delay: 1s;">❤️</span>
+  </div>
+
+  <!-- Letter -->
+  <div class="letter-box">
+    <h1>From Me to You</h1>
+    <p>february 14, 2026
+from - cian pogi
+to - gorgious loraine diez ramos
+
+         Currently, it is November 26, 2025, 8:36am as I'm writing this, luh english, hinde ano lang, choralefest practice ngayon pero start nako, oh sige, magsisimula nako dito sa letter na ito.
+
+         Uhh sige sige I'll get started. I'm writing this November 28, 2025, 8:49pm, two days later! Pinagiisipan kopa kung ano sasabihin ko eh! So, ito na nga, uhm.. ITO NA NGA BWHAHWHAHA AYAW MOPA ILABAS EH!!! So, Gorg, dahil February 15 na, today is ourr 1 year together? Are we together ba? Uhhh, BASTA ONE YEAR NA SINCE I AMIN AMIN AND WE BECAME CLOSE!!! I can't believe na we're still something up to this day. Kasi, based sa research ko, most things like this only last 3-6 months, TAPOS TAYO DOUBLE THAT?? Wow!! Grabe, ang amazing naman. All this para sabihin, thank you for this wonderful year. Dahil kahit nasaktan man ako, kahit palagi sumasakit ulo ko, kahit nahihilo ako minsan dahil sa ginagawa mo minsan, I'm still super happy, cause it's you, nobody else. SORRY TALAGA KUNG TAGLISH KASI GANTO LAGI NASA ISIP AND HEART KO PALAGI SIYA TAGLISH!!! Every month mag uupdate ako dito!!
+
+         Super super super super happy akoooo!!! Sayo'ng sayo na talaga ako. Alam moba, nung umamin ako expect ko na iblock moko or iignore molang ako or ishut down moko completely, NAGULAT LANG AKO NUNG BIGLANG MAY NANGYARE SATIN!!! I can't be even more grateful to you and for what happened to us 'cause I haven't truly experienced what true love feels, and what being truly loved feels. I know na.. ngayon ah, habang sinusulat ko ito, you're keeping yourself distant from me, pero sana pagbigay ko na sayo, hindi na. Anyways, ayon entry ko for this month, see you later.
+
+         HIIII!!! December 17 naaa andd HEHEHEHHE kakabigay kolang sayu ngg mga prezent kooo!! Diko
+pa alam kung how you'lll reactttt kasi di ka pa nagrereply or what you think about itt sana youll like ittt!!! NAKITA KAMO AKO NI MAAM SA LABAS SUMISIGAW AKO DIKO ALAM KUNG SAAN AKO PUPUNTA😭😭 hendeee happy naman ako ket distant ka parin hanggang ngayon pero its just probably my fault and I'll change pramis pramis!! And, alam ko naman you weren't my first love, pero pramisss you're my greatest love!! grabe nga ieee HEHEHEHEH nakakaurghhh. MERRY CHRISTMAS!!! OKAY OKAY AYUN MASASABI KO FOR TODAY AND THIS MONTHHH!! BABYEEEEE!!!
+
+         Soo January 26 na, HAPPY NEW YEARRR, tapos na third quarter anddd papasok sa na sa fourth!! Grabeee to think naaa malapit na mag 1 year since umamin ako, wowoowowow!!! 18 days nalang! I'll give this to you naaa!! Nagsisimula nako sa mga preparations anddd, honestly ang lalaaaa!! Pero honestly ngayon takot na takot ako na baka mawala yunggg.. something natin, kasi parang, you're distancing yourself to me.. PERO WAG NAMAN SANAAA🙏🙏🙏 I dont want to lose youu😞😞 Nakakasad lang naaa kasi dati ikaw lagi kong tinatakbuhann, noww wala ka na para takbuhan ko, and time talaga na need na need kong pahinga at kasama😞😞PERO HINDII OKAY LANG MAY TIWALA NAMAN AKONG MAAYUZ NATIN TOHHH!!! When you're reading this it'll be February 15, 2026; our one year anniversaryy. LETS AYUS THIS THING!!! Sigii thats my entry for this month, Feb 12, 2026, last one na!!
+
+Hi Gorgious Loraine Diez Ramos. BEHEHEHE FEBRUARY 12 NAAAA!! IM SOAFER HAPPYYT!!! WE'VE GOTTEN CLOSE ULITTTT TASSSS UR HAPPY NARINNNN, WAG MO PANSININ MUNA UNG RANK 11 MO, ITS OUR TIME MUNA, HABANG WALANG MASYADONG ACADEMIC PRESSUREEE!!! ANYWAYSSS THREE DAYS OR ACTUALLY, TODAY NA SINCE 15 MO NAMAN IBABASA AND ONE YEAR NA SINCE UMAMIN AKO!! WOWWWW!!! Mageenglish nako kasiii uhmm masmaganda vocabulary ko english eh😭😭BHEHEHEHE OKAY SO HERE YOU GO I cann definitely, unequivocally, infallibly, and in an ineffable way say that I am so grateful, that I gathered the courage way back then, last year to say those three words, I love you. My sempiternal love for you is something that I would have never expected way back then in Grade 6 - Freud, where I was just a high honors student in a nigh abusive relationship, and I thought I would never get out of it, before I think that was you, HAHHAHA DIKO SURE, pero I think I saw you, in room 304, when I took the first set of entrance exams for the step program, medjo redundant, science technology and english program na nga may program pa, pero okay nayan, BHEHEHEHEH, I thought that, "Ay ayun, mukha yun matalino, siguro magiging kaklase ko yun." I would've never expected two years later this would be where me and my classmate have gone. Now, I got to know you around 2nd quarter bayun?? I dunno, basta I remember that I checked your english exam, where we laughed about your answer sa jumbled letters ng staircase. Alalang alala ko yun kasi, kinakabahan talaga ako nun kasi kailangan ko na mataas ako nun, kaya ang lamig lamig ng room sa pakiramdam ko, sa sobrang kaba ko. Then, I saw your name on the paper. The room became scorching hot, my heart probably skipped a beat, I was sweating, I didn't know what that feeling was at that time but to me now it's clear. That was the moment I realised everything. I realised that.. I fell in love with you. And that stayed true, my immutable love held strong against the winds, and even though, back in 2024, for a short period of time, I lost my feelings for you, they came back stronger than ever before. And that's when I confessed. Can I just say that.. my first foundation week here at St. Joseph was for sure my best one yet. Since I spent it with you, and Isabella, and Tiffany, and Khate and Aron, all of our friends. But most important, syempre ikaw na. Kaya, even though since the start of Grade 8 we've been quite distant, don't for a second ever believe that my love will go away, since I'm sure that you're my one. And, sa ngayon, I don't know if you're tired of me, if sawa ka sakin, if you're annoyed by me. I'm so grateful that today I'm with you and not with Chloe. 
+
+Before confessing to you I had been somebody that I'm not proud of. I lost my academic spark, my athletic spark, I was demotivated to do anything. Somebody that I couldn't imagine that I would be today. But you've taught me that, even though I'm imperfect, so are you, and since you're what I idolise, it's just.. so inspiring to hear it from you, even though you've never truly said it to me directly. How we rub each others personalities on one another, how we make up for each others weaknesses and we make each other stronger. Now my academic spark came back, masmasipag ako magtraining, dahil.. dahil sayo. I just love your smile, your laugh, yung lagi kong naririnig sa tabi ko kapag nagaasaran kayo ni Aeron or Tiff, yung alam moba yung pinaka gusto ko sayo, and siguro ito yung quality na ayaw sayo ng ibang tao pero para sakin itong gustong gusto ko sayo ih. Parang kang siii Liwayway Arceo, dimo sinasabi lahat ng dire diretso pero minsan nagkakaroon din ng panahon that you slip up and accidentally say something to me. Like kung paano kwinekwento moko kay Alby dati, tas nung sinasabi mo ung mga sainyo; I love how you don't say things directly because para sakin, actions speak so much louder than words. 
+
+I can't wait for our future datesss and our future foundation weeks and EVERYTHING!!! I want to experience everything with you, no matter the costs, no matter the time, basta we get to experience lahat I'm so happy. I hope we can uhh go to the subic carnival next yearr!!
+
+Alam moba feeling ko twing nagchachat ka? Kahit bad mood ako sobrang saya ko sa chats natin kasi nawawala yung mga masasamang parte ng mundo pag ikaw kachat ko. Kapag ikaw kasama ko sa chat parang balewala nayang mga problema nayan kasi nandito ka naman eh. Kapag ung mga ancestors natin tumitingin sa stars para sa direction and a way to navigate the lands, and by relation, life. I look up to you. Twing nakikita kita biglang nawawala bad mood ko kasi ganun nga!! OH!! OO NGA PALA!! I'm super grateful sa lagi lagi mong pagcocomfort sakin!! Alam ko minsan puro ako rant, puro ako problema, pero somehow you're always there for me! You're always here to comfort me! Ang saya nga eh, knowing that I always have someone to fall back on, somewhere that I can rest, it's so... comforting. Like you're my entire world. I'd be happy, I'd be grateful to give my world to you. And, I'd just like to say that, there's nothing that I'd do, nor would I wait for nothing just as long as it's you.
+</p>
+
+    <!-- Our Song Section -->
+    <div class="our-song">
+      <h2>💕 Our Song 💕</h2>
+      <div class="song-title">Nothing</div>
+      <div class="song-artist">by Bruno Major</div>
+      <div class="song-message">
+        This became our song because it was playing the first time you put me on your Instagram story. 
+        That moment meant everything to me - it was like you were telling the world that I mattered to you. 
+        Every time I hear this song, I'm brought back to that feeling of pure happiness.
+      </div>
+    </div>
+
+    <!-- Countdown Timer -->
+    <div class="countdown">
+      <h3>Time We've Been Together</h3>
+      <div class="timer-grid">
+        <div class="timer-unit">
+          <div class="timer-value" id="years">0</div>
+          <div class="timer-label">Years</div>
+        </div>
+        <div class="timer-unit">
+          <div class="timer-value" id="months">0</div>
+          <div class="timer-label">Months</div>
+        </div>
+        <div class="timer-unit">
+          <div class="timer-value" id="days">0</div>
+          <div class="timer-label">Days</div>
+        </div>
+        <div class="timer-unit">
+          <div class="timer-value" id="hours">0</div>
+          <div class="timer-label">Hours</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Promise Section -->
+    <div class="promise-section">
+      <h3>💖 hoyy yung promise mo ah!! grade 9!! 💖</h3>
+    </div>
+
+    <p>Happy 1 year since I have confessed,
+Your dearest, cian pogi
+</p>
+
+    <!-- Wax Seal -->
+    <div class="wax-seal">
+      <svg viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg">
+        <!-- Outer wax circle -->
+        <circle cx="50" cy="50" r="45" fill="#8B0000" opacity="0.9"/>
+        <circle cx="50" cy="50" r="45" fill="url(#waxGradient)"/>
+        
+        <!-- Inner details -->
+        <circle cx="50" cy="50" r="38" fill="none" stroke="#6B0000" stroke-width="1" opacity="0.5"/>
+        
+        <!-- Heart in center -->
+        <path d="M50 65 C50 65, 35 50, 35 42 C35 35, 40 32, 45 32 C48 32, 50 34, 50 34 C50 34, 52 32, 55 32 C60 32, 65 35, 65 42 C65 50, 50 65, 50 65 Z" 
+              fill="#6B0000" opacity="0.7"/>
+        
+        <!-- Texture overlay -->
+        <circle cx="50" cy="50" r="45" fill="url(#texture)" opacity="0.3"/>
+        
+        <defs>
+          <radialGradient id="waxGradient">
+            <stop offset="0%" style="stop-color:#A52A2A;stop-opacity:1" />
+            <stop offset="100%" style="stop-color:#6B0000;stop-opacity:1" />
+          </radialGradient>
+          <pattern id="texture" patternUnits="userSpaceOnUse" width="4" height="4">
+            <circle cx="2" cy="2" r="0.5" fill="#000" opacity="0.1"/>
+          </pattern>
+        </defs>
+      </svg>
+    </div>
+
+  </div><!-- End letter-box -->
+
+  <!-- Synced Lyrics Display -->
+  <div id="lyrics" class="lyrics"></div>
+
+  <!-- Easter Eggs -->
+  <div class="easter-egg" id="egg1" style="top: 15%; left: 10%;">🎭</div>
+  <div class="easter-egg" id="egg2" style="top: 30%; right: 15%;">📅</div>
+  <div class="easter-egg" id="egg3" style="bottom: 20%; left: 20%;">💝</div>
+  <div class="easter-egg" id="egg4" style="top: 50%; right: 8%;">🎵</div>
+  <div class="easter-egg" id="egg5" style="bottom: 35%; left: 12%;">🍟</div>
+  <div class="easter-egg" id="egg6" style="top: 25%; left: 50%;">🍗</div>
+
+  <!-- Easter Egg Modal -->
+  <div class="egg-modal" id="eggModal">
+    <div class="egg-modal-content">
+      <h2 id="eggTitle">You found it!</h2>
+      <p id="eggMessage">Secret message here</p>
+      <button onclick="closeEggModal()">Close</button>
+    </div>
+  </div>
+
+  </div><!-- End main-content -->
+
+<script>
+const music = document.getElementById("bgMusic");
+const lyricsBox = document.getElementById("lyrics");
+
+const LYRIC_OFFSET = 2;
+
+// Verification Flow
+const envelopeContainer = document.getElementById('envelopeContainer');
+const envelopeWrapper = document.getElementById('envelopeWrapper');
+const nameVerification = document.getElementById('nameVerification');
+const passwordVerification = document.getElementById('passwordVerification');
+const mainContent = document.querySelector('.main-content');
+
+// Interactive Envelope - Triggers verification on click
+envelopeContainer.addEventListener('click', function() {
+  // Trigger panic flash
+  envelopeWrapper.classList.add('panic');
+  
+  // After panic flash, show name verification
+  setTimeout(() => {
+    envelopeWrapper.classList.remove('panic');
+    nameVerification.classList.add('active');
+  }, 600);
+});
+
+// Name Verification Function
+function verifyName() {
+  const nameInput = document.getElementById('nameInput');
+  const nameError = document.getElementById('nameError');
+  const name = nameInput.value.trim().toLowerCase();
+  
+  // Check if name matches (Loraine, with variations)
+  if (name === 'loraine' || name === 'loraine ramos' || name === 'loraine diez ramos' || name === 'gorgious loraine diez ramos') {
+    // Success - move to password verification
+    nameVerification.classList.remove('active');
+    passwordVerification.classList.add('active');
+  } else {
+    // Error - show error message
+    nameError.classList.add('show');
+    nameInput.value = '';
+    nameInput.focus();
+    
+    // Hide error after 2 seconds
+    setTimeout(() => {
+      nameError.classList.remove('show');
+    }, 2000);
+  }
+}
+
+// Password Verification Function
+function verifyPassword() {
+  const passwordInput = document.getElementById('passwordInput');
+  const passwordError = document.getElementById('passwordError');
+  const password = passwordInput.value.trim();
+  
+  // TODO: Replace 'MMDDYYYY' with your actual birthday
+  // Example: If birthday is March 15, 2007, use '03152007'
+  const correctPassword = '10262012'; // CHANGE THIS TO YOUR BIRTHDAY!
+  
+  if (password === correctPassword) {
+    // Success - hide verification and open envelope
+    passwordVerification.classList.remove('active');
+    envelopeContainer.classList.add('clicked');
+    
+    // After letter emerges, fade out envelope and show main content
+    setTimeout(() => {
+      envelopeWrapper.classList.add('fade-out');
+      mainContent.classList.add('show');
+    }, 4000);
+  } else {
+    // Error - show error message
+    passwordError.classList.add('show');
+    passwordInput.value = '';
+    passwordInput.focus();
+    
+    // Hide error after 2 seconds
+    setTimeout(() => {
+      passwordError.classList.remove('show');
+    }, 2000);
+  }
+}
+
+// Allow Enter key to submit
+document.getElementById('nameInput').addEventListener('keypress', function(e) {
+  if (e.key === 'Enter') verifyName();
+});
+
+document.getElementById('passwordInput').addEventListener('keypress', function(e) {
+  if (e.key === 'Enter') verifyPassword();
+});
+
+// Easter Eggs
+const easterEggs = {
+  egg1: {
+    title: "🎭 TROPA THE MUSICAL 🎭",
+    message: "Remember when we watched Tropa together? That was such a special day! The songs, the laughs, everything was perfect because I was with you! 💕"
+  },
+  egg2: {
+    title: "📅 MARCH 18 2025 📅",
+    message: "This date is special to us! Every moment we've shared is precious, and I can't wait to make more memories with you! 🌟"
+  },
+  egg3: {
+    title: "💝 VALENTINES 2025 💝",
+    message: "Our first Valentine's together! This day will always be special in my heart. You make every day feel like Valentine's! 💖"
+  },
+  egg4: {
+    title: "🎵 BLITZ 2025 🎵",
+    message: "What an amazing experience! Being able to share these moments with you makes everything so much better! 🎶"
+  },
+  egg5: {
+    title: "🍟 POTATO CORNER 🍟",
+    message: "Our go-to spot! Every time I taste those fries, I think of all our fun times together. Simple moments with you are the best! 😊"
+  },
+  egg6: {
+    title: "🍗 KFC 🍗",
+    message: "Chicken and quality time with you - what more could I ask for? These little food dates mean the world to me! 🍴"
+  }
+};
+
+// Add click handlers to easter eggs
+Object.keys(easterEggs).forEach(eggId => {
+  const egg = document.getElementById(eggId);
+  if (egg) {
+    egg.addEventListener('click', function() {
+      showEggModal(eggId);
+      this.classList.add('found');
+    });
+  }
+});
+
+function showEggModal(eggId) {
+  const modal = document.getElementById('eggModal');
+  const title = document.getElementById('eggTitle');
+  const message = document.getElementById('eggMessage');
+  
+  const egg = easterEggs[eggId];
+  title.textContent = egg.title;
+  message.textContent = egg.message;
+  
+  modal.classList.add('active');
+}
+
+function closeEggModal() {
+  const modal = document.getElementById('eggModal');
+  modal.classList.remove('active');
+}
+
+// Close modal on background click
+document.getElementById('eggModal').addEventListener('click', function(e) {
+  if (e.target === this) {
+    closeEggModal();
+  }
+});
+
+// Countdown Timer - Calculate time since confession (February 15, 2025)
+function updateCountdown() {
+  const confessionDate = new Date('2025-02-15T00:00:00');
+  const now = new Date();
+  
+  // Calculate total difference in milliseconds
+  const totalMs = now - confessionDate;
+  
+  // Calculate each unit
+  let totalHours = Math.floor(totalMs / (1000 * 60 * 60));
+  let totalDays = Math.floor(totalMs / (1000 * 60 * 60 * 24));
+  
+  // Calculate years, months, days, hours
+  let years = now.getFullYear() - confessionDate.getFullYear();
+  let months = now.getMonth() - confessionDate.getMonth();
+  let days = now.getDate() - confessionDate.getDate();
+  
+  // Get the hours from the remainder
+  let remainingHours = totalHours % 24;
+  
+  // Adjust for negative values
+  if (days < 0) {
+    const lastMonth = new Date(now.getFullYear(), now.getMonth(), 0);
+    days += lastMonth.getDate();
+    months--;
+  }
+  
+  if (months < 0) {
+    months += 12;
+    years--;
+  }
+  
+  // Update display
+  document.getElementById('years').textContent = years;
+  document.getElementById('months').textContent = months;
+  document.getElementById('days').textContent = days;
+  document.getElementById('hours').textContent = remainingHours;
+}
+
+// Update countdown on page load and every minute
+updateCountdown();
+setInterval(updateCountdown, 60000); // Update every minute (60,000 ms)
+
+const syncedLyrics = [
+  {start:0+LYRIC_OFFSET, end:3+LYRIC_OFFSET, text:"Track suits and red wine"},
+  {start:3+LYRIC_OFFSET, end:5+LYRIC_OFFSET, text:"Movies for two"},
+  {start:5+LYRIC_OFFSET, end:8+LYRIC_OFFSET, text:"We'll take off our phones"},
+  {start:8+LYRIC_OFFSET, end:11+LYRIC_OFFSET, text:"And we'll turn off our shoes"},
+  {start:11+LYRIC_OFFSET, end:13+LYRIC_OFFSET, text:"We'll play Nintendo"},
+  {start:13+LYRIC_OFFSET, end:16+LYRIC_OFFSET, text:"Though I always lose"},
+  {start:16+LYRIC_OFFSET, end:19+LYRIC_OFFSET, text:"'Cause you'll watch the TV"},
+  {start:19+LYRIC_OFFSET, end:21+LYRIC_OFFSET, text:"While I'm watching you"},
+  {start:21+LYRIC_OFFSET, end:24+LYRIC_OFFSET, text:"There's not many people"},
+  {start:24+LYRIC_OFFSET, end:26+LYRIC_OFFSET, text:"I'd honestly say"},
+  {start:26+LYRIC_OFFSET, end:31+LYRIC_OFFSET, text:"I don't mind losing to"},
+  {start:31+LYRIC_OFFSET, end:33+LYRIC_OFFSET, text:"But there's nothing"},
+  {start:33+LYRIC_OFFSET, end:37+LYRIC_OFFSET, text:"Like doing nothing"},
+  {start:37+LYRIC_OFFSET, end:42+LYRIC_OFFSET, text:"With you"},
+  {start:42+LYRIC_OFFSET, end:44+LYRIC_OFFSET, text:"Dumb conversations"},
+  {start:44+LYRIC_OFFSET, end:46+LYRIC_OFFSET, text:"We lose track of time"},
+  {start:46+LYRIC_OFFSET, end:49+LYRIC_OFFSET, text:"Have I told you lately"},
+  {start:49+LYRIC_OFFSET, end:52+LYRIC_OFFSET, text:"I'm grateful you're mine"},
+  {start:52+LYRIC_OFFSET, end:54+LYRIC_OFFSET, text:"We'll watch The Notebook"},
+  {start:54+LYRIC_OFFSET, end:57+LYRIC_OFFSET, text:"For the 17th time"},
+  {start:57+LYRIC_OFFSET, end:59+LYRIC_OFFSET, text:"I'll say it's stupid"},
+  {start:59+LYRIC_OFFSET, end:62+LYRIC_OFFSET, text:"Then you'll catch me crying"},
+  {start:62+LYRIC_OFFSET, end:64+LYRIC_OFFSET, text:"We're not making out"},
+  {start:64+LYRIC_OFFSET, end:67+LYRIC_OFFSET, text:"On a boat in the rain"},
+  {start:67+LYRIC_OFFSET, end:72+LYRIC_OFFSET, text:"Or in a house I've painted blue"},
+  {start:72+LYRIC_OFFSET, end:74+LYRIC_OFFSET, text:"But there's nothing"},
+  {start:74+LYRIC_OFFSET, end:77+LYRIC_OFFSET, text:"Like doing nothing"},
+  {start:77+LYRIC_OFFSET, end:82+LYRIC_OFFSET, text:"With you"},
+  {start:82+LYRIC_OFFSET, end:85+LYRIC_OFFSET, text:"So shut all the windows"},
+  {start:85+LYRIC_OFFSET, end:87+LYRIC_OFFSET, text:"And lock all the doors"},
+  {start:87+LYRIC_OFFSET, end:90+LYRIC_OFFSET, text:"We're not looking for no one"},
+  {start:90+LYRIC_OFFSET, end:93+LYRIC_OFFSET, text:"Don't need nothing more"},
+  {start:93+LYRIC_OFFSET, end:95+LYRIC_OFFSET, text:"You'll bite my lip and"},
+  {start:95+LYRIC_OFFSET, end:98+LYRIC_OFFSET, text:"I'll want you more"},
+  {start:98+LYRIC_OFFSET, end:103+LYRIC_OFFSET, text:"Until we end up in a heap on the floor"},
+  {start:103+LYRIC_OFFSET, end:113+LYRIC_OFFSET, text:"Mmm"},
+  {start:113+LYRIC_OFFSET, end:116+LYRIC_OFFSET, text:"You could be dancing on tabletops"},
+  {start:116+LYRIC_OFFSET, end:119+LYRIC_OFFSET, text:"Wearing high-heels"},
+  {start:119+LYRIC_OFFSET, end:121+LYRIC_OFFSET, text:"Drinking until the world"},
+  {start:121+LYRIC_OFFSET, end:124+LYRIC_OFFSET, text:"Spins like a wheel"},
+  {start:124+LYRIC_OFFSET, end:126+LYRIC_OFFSET, text:"But tonight your apartment"},
+  {start:126+LYRIC_OFFSET, end:129+LYRIC_OFFSET, text:"Had so much appeal"},
+  {start:129+LYRIC_OFFSET, end:131+LYRIC_OFFSET, text:"Who needs stars?"},
+  {start:131+LYRIC_OFFSET, end:134+LYRIC_OFFSET, text:"We've got a roof"},
+  {start:134+LYRIC_OFFSET, end:136+LYRIC_OFFSET, text:"But there's nothing"},
+  {start:136+LYRIC_OFFSET, end:139+LYRIC_OFFSET, text:"Like doing nothing"},
+  {start:139+LYRIC_OFFSET, end:141+LYRIC_OFFSET, text:"With you"},
+  {start:141+LYRIC_OFFSET, end:144+LYRIC_OFFSET, text:"Mmm"},
+  {start:144+LYRIC_OFFSET, end:147+LYRIC_OFFSET, text:"No, there's nothing"},
+  {start:147+LYRIC_OFFSET, end:151+LYRIC_OFFSET, text:"Like doing nothing"},
+  {start:151+LYRIC_OFFSET, end:154+LYRIC_OFFSET, text:"With you"}
+];
+
+// handwriting engine
+let currentLine = "";
+let typingInterval = null;
+
+function playMusic() {
+  if (music.paused) music.play();
+  else music.pause();
+}
+
+function typeLine(text) {
+  clearInterval(typingInterval);
+  lyricsBox.textContent = "";
+  let i = 0;
+  typingInterval = setInterval(() => {
+    lyricsBox.textContent += text[i];
+    i++;
+    if (i >= text.length) clearInterval(typingInterval);
+  }, 45); // typing speed
+}
+
+// Main sync
+music.addEventListener("timeupdate", () => {
+  for (let line of syncedLyrics) {
+    if (music.currentTime >= line.start && music.currentTime < line.end) {
+      if (currentLine !== line.text) {
+        currentLine = line.text;
+        typeLine(line.text);
+      }
+      return;
+    }
+  }
+});
+</script>
+</body>
+</html>
